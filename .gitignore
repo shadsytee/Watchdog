@@ -1,0 +1,20 @@
+# Watchdog runtime files - machine specific, may hold secrets, never commit
+config.json
+config-damaged-*.json
+Watchdog-config*.json
+state.json
+history.json
+settings.ini
+*.log
+backups/
+commands/
+Watchdog-previous.ps1.txt
+
+# Scratch and editor files
+*.tmp
+*.bak
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store
