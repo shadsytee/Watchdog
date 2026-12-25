@@ -32,7 +32,8 @@ if /I "%~dp0"=="%DEST%\" (
 echo ============================================================
 echo  This will completely remove Watchdog from this computer:
 echo    - Stop any running Watchdog process (GUI or headless)
-echo    - Remove the scheduled startup task
+echo    - Remove the scheduled tasks
+echo    - Remove the web page certificate and firewall rule
 echo    - Remove the "run at login" registry entry
 echo    - Remove the Desktop shortcut
 echo    - Delete %DEST% (the script, launcher, config and logs)
@@ -48,10 +49,12 @@ if /I not "%CONFIRM%"=="YES" (
 
 echo.
 echo Stopping any running Watchdog process...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process -Filter 'Name=''powershell.exe''' | Where-Object { $_.CommandLine -and $_.CommandLine -match 'Watchdog.ps1' } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } catch {} }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Disable-ScheduledTask -TaskName 'Watchdog' -ErrorAction Stop | Out-Null; Stop-ScheduledTask -TaskName 'Watchdog' } catch {}" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process -Filter 'Name=''powershell.exe''' | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'Watchdog\.ps1' } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } catch {} }"
 
-echo Removing scheduled startup task...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Stop-ScheduledTask -TaskName 'Watchdog' -ErrorAction SilentlyContinue } catch {}; try { Unregister-ScheduledTask -TaskName 'Watchdog' -Confirm:$false -ErrorAction SilentlyContinue } catch {}"
+echo Removing scheduled tasks, web page certificate and firewall rule...
+if exist "%DEST%\Watchdog.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%DEST%\Watchdog.ps1" -Cleanup
+powershell -NoProfile -ExecutionPolicy Bypass -Command "foreach ($t in 'Watchdog','Watchdog Tray') { try { Stop-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue } catch {}; try { Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue } catch {} }"
 
 echo Removing "run at login" entry...
 reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "Watchdog" /f >nul 2>&1

@@ -39,6 +39,8 @@ On the "Monitored Items" tab, click Add... and choose a type:
   TCP Port              - checks if a host:port accepts connections
   HTTP(S) URL           - checks a URL returns the status code you expect
   TLS Certificate       - checks a site's certificate expiry date
+  Ping                  - checks a device answers on the network
+  Disk Space            - warns when a drive is filling up
   VM Service (Hyper-V)  - checks a service INSIDE a Hyper-V guest VM
                           (hidden by default - see EXPERIMENTAL SETTINGS below)
   VM Process (Hyper-V)  - checks a process INSIDE a Hyper-V guest VM
@@ -109,6 +111,12 @@ detected, and emails you if it's overdue.
     point).
 
 
+WEBSITES can also be checked for a piece of text that must be on the page
+(catches a site that answers but shows an error), can ignore certificate
+errors (internal sites with a self-signed certificate), and can warn you
+when they get slow. The slow warning also works for ports and ping.
+
+
 ------------------------------------------------------------
 3. HOW ALERTING WORKS
 ------------------------------------------------------------
@@ -142,6 +150,10 @@ Email subjects are formatted as "STATUS: Name" (e.g. "DOWN: PaperCut
 Print Service") so the important part is visible even when your
 phone truncates the subject line. The app name and machine name
 appear in the SENDER instead, so they don't eat subject space.
+
+MAINTENANCE MODE - use it before planned work (tray menu, or the web
+page). Checks carry on, but alerts and auto-restarts are held until it
+ends by itself. Single items can be snoozed from the web page.
 
 STARTUP GRACE PERIOD - on the General tab, "Startup grace period
 (minutes)" (default 10) holds back alert emails and auto-restart
@@ -202,13 +214,16 @@ alerts if you open the GUI while the startup task is already
 monitoring in the background.
 
 If you open Watchdog and the startup task already owns monitoring,
-the window still opens normally so you can view and edit settings,
-but you'll notice:
+the window still opens normally. It shows live results from the
+background copy, and you can view and edit everything:
 
-  - The status pill at the top turns grey and says
-    "Config only - see running instance"
-  - The "Check Now" button is greyed out
-  - No checks or emails are sent from that window
+  - The footer says "Live view - the background task is doing the
+    monitoring"
+  - "Check now" asks the background copy to check straight away
+  - No checks or emails are sent from the window itself
+
+If the background copy ever stops, the window takes over within a few
+minutes, and the startup task restarts the background copy.
 
 Any changes you Save are picked up automatically by the running
 background instance within a few seconds - you don't need to do
@@ -220,15 +235,22 @@ anything else. This is expected behaviour, not a bug.
 ------------------------------------------------------------
 
   C:\Watchdog\                       the app itself
-  C:\Watchdog\watchdog.log           activity/error log (auto-rotates
-                                      past 5MB, keeps the last 3)
   %ProgramData%\Watchdog\config.json your settings (or %AppData%\Watchdog
                                       if ProgramData isn't writable)
+  ...\Watchdog\watchdog.log          activity/error log (auto-rotates
+                                      past 5MB, keeps the last 3)
+  ...\Watchdog\state.json            current status, open outages and the
+                                      backup-drive countdown, so a
+                                      restart doesn't reset them
+  ...\Watchdog\history.json          90 days of uptime and past outages
   ...\Watchdog\backups\              automatic timestamped config
                                       backups (last 10 kept) - if you
                                       ever make a bad edit and Save,
                                       you can restore an earlier one
                                       from here
+
+The ProgramData folder is locked to Administrators and SYSTEM, because
+it holds saved passwords. Other users can't open it.
 
 Use "Export Config" / "Import Config" on the General tab to copy
 your setup to another machine (passwords are excluded from exports
@@ -236,20 +258,45 @@ for security - re-enter them after importing).
 
 
 ------------------------------------------------------------
-8. UNINSTALLING
+8. THE WEB PAGE
 ------------------------------------------------------------
 
-IMPORTANT: Before running Uninstall-Watchdog.bat, move (or copy) it
-OUT of C:\Watchdog into a different folder first - for example your
-Desktop or Downloads folder - and run it FROM THERE.
+The whole of Watchdog in a browser: dashboard, outage history, log, and
+adding, editing, testing and restarting items.
 
-Why: the uninstaller's job is to delete the entire C:\Watchdog
-folder. Running that deletion from a script that lives inside the
-very folder being deleted is asking for trouble - the safest way is
-to run it from somewhere else entirely, so nothing is fighting over
-the folder it's trying to remove.
+  1. On the server, open  https://localhost:9843
+     (or General tab > Open web page).
+  2. The browser warns about the certificate, because Watchdog made its
+     own. That's expected - choose Advanced > Continue.
+  3. Sign in with a Windows account that is an administrator on that
+     server. There is no separate Watchdog password.
 
-Then, from its new location:
+TO OPEN IT FROM OTHER COMPUTERS - General tab > Web page > tick "Allow
+other computers to open it" > Save settings. This also opens the port in
+Windows Firewall (domain and private networks). Then browse to
+https://SERVERNAME:9843
+
+WHO CAN DO WHAT
+  - Administrators on the server: everything.
+  - "Extra group with full control": same, for a group you name, such as
+    DOMAIN\8447_ITS. Treat this like server admin rights - these people
+    can restart services and choose programs that run as SYSTEM.
+  - "Group that can look but not change": dashboard, history and log only.
+
+Every change made from the web page is logged with the person's name.
+
+NO CERTIFICATE WARNING - install your own certificate in the computer's
+Personal store and put its thumbprint in the web page's Settings.
+
+NOT OPENING? The status line in General > Web page gives the reason.
+
+
+------------------------------------------------------------
+9. UNINSTALLING
+------------------------------------------------------------
+
+You can run it straight from C:\Watchdog - it copies itself out of the
+folder first.
 
   1. Double-click Uninstall-Watchdog.bat
   2. Accept the UAC prompt
@@ -258,7 +305,8 @@ Then, from its new location:
 It will then:
 
   - Stop any running Watchdog process (GUI or background)
-  - Remove the Scheduled Task and the "run at login" entry
+  - Remove the scheduled tasks and the "run at login" entry
+  - Remove the web page's certificate and firewall rule
   - Remove the Desktop shortcut
   - Delete C:\Watchdog entirely
   - Delete saved settings and logs from ProgramData/AppData
@@ -267,10 +315,10 @@ Nothing of Watchdog will be left on the machine afterwards.
 
 
 ------------------------------------------------------------
-9. TROUBLESHOOTING
+10. TROUBLESHOOTING
 ------------------------------------------------------------
 
-  - Check the Log tab inside Watchdog, or C:\Watchdog\watchdog.log,
+  - Check the Log tab inside Watchdog, or %ProgramData%\Watchdog\watchdog.log,
     for the exact error behind any failure (email, restart, or
     startup task issues all log a plain-English reason there).
 

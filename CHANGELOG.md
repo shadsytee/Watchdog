@@ -2,6 +2,43 @@
 
 All notable changes to Watchdog are recorded here.
 
+## [7.0] - 2026-12-25
+
+Built from 5.0. Numbered 7.0 because a separate 6.x build with master/worker servers exists; its workers are **not** part of this version.
+
+### Added
+- Web page with full control: dashboard, outage history, log, item editor, settings. HTTPS, Windows sign-in, view-only group.
+- Ping and Disk Space monitors. Website checks can require text on the page, ignore certificate errors, and warn when slow.
+- Maintenance mode, per-item snooze, 90 days of uptime and outage history.
+- `tools/Build-Installer.ps1`.
+
+### Fixed - alerts that were lost or wrong
+- Grouped alerts (digest) never sent: a PowerShell error discarded them.
+- The backup-drive countdown restarted from zero on every reboot.
+- An alert still being sent when its item recovered silenced the next outage, and its recovery email was skipped.
+- Expiring to EXPIRED, and overdue to CRITICAL, did not send a new email.
+- Recovery and restart emails were lost if the mail server was down at that moment.
+- The daily summary reported dozens "DOWN" when one item was down, could send twice after a restart, and was skipped if the server was off at that hour.
+- Editing an item in the "config only" window ran checks there and sent duplicate alerts.
+- An open window could stop the startup task from monitoring after a restart.
+- A planned restart could be reported as unexpected.
+- A single dropped connection could report a certificate as down until the next day.
+
+### Fixed - everything else
+- Hovering over a row no longer changes how its text looks.
+- The Filter box was off the edge of the window; rows and headings were cramped.
+- The window froze while a slow check ran.
+- Settings changed by the background copy were never picked up by an open window.
+- A damaged config loaded as empty and was then overwritten. The latest backup is used instead.
+- Disabled items without saved state caused an error.
+- Closing to the tray blocked Windows from shutting down.
+- An outage wrote a log line at every check.
+
+### Security
+- `C:\Watchdog` kept Windows' default folder permissions, which can let ordinary users change files there, although it runs as SYSTEM. It is now locked to administrators, and so is the settings folder.
+- "Run as" passwords were left in exported configs (encrypted). They are removed now.
+- Names and error text are escaped in emails.
+
 ## [5.0] — 2026
 
 Initial public/version-controlled release.
@@ -25,9 +62,3 @@ Initial public/version-controlled release.
 ### Platform
 - Self-contained `Install-Watchdog.bat` (base64-embedded script + launcher + uninstaller).
 - Headless SYSTEM scheduled-task startup, single-instance mutex lock, DPAPI-encrypted secrets, log rotation, live config reload.
-
----
-
-### Unreleased / next
-- Owner-draw rendering pass: fix the hover font-bleed on the item table, cache GDI brushes and badge measurements to remove per-cell allocation.
-- Hoist `Ensure-ItemState` before the enabled-check to avoid a null-index on freshly-added disabled items.

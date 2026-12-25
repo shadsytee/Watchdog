@@ -6,7 +6,7 @@ Watchdog watches Windows services, processes, TCP ports, HTTP(S) URLs, TLS certi
 
 Everything is configured through the GUI. You never edit the script by hand.
 
-![Version](https://img.shields.io/badge/version-5.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20PowerShell%205.1-5391FE) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/version-7.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20PowerShell%205.1-5391FE) ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
 
@@ -19,6 +19,8 @@ Everything is configured through the GUI. You never edit the script by hand.
 | **TCP Port** | A `host:port` accepts connections |
 | **HTTP(S) URL** | A URL returns the status code you expect |
 | **TLS Certificate** | A site's certificate expiry date |
+| **Ping** | A device answers on the network |
+| **Disk Space** | Free space on a drive, with warning and critical levels |
 | **VM State** (Hyper-V) | Whether a VM is powered on (host-level, no guest creds) — can auto-start it |
 | **VM Service / Process** (Hyper-V) | A service/process *inside* a guest VM, over PowerShell Direct (experimental) |
 | **Backup Drive Rotation** | Days since a rotating USB backup drive was last swapped, with warning/critical thresholds |
@@ -27,6 +29,9 @@ Each item runs on its own interval — a critical service every 15 s, a certific
 
 ## Key features
 
+- **Web page** - dashboard, history, log, item editor and settings in a browser. HTTPS with Windows sign-in, full-control and view-only groups. Answers only on the server itself until you allow other computers.
+- **Maintenance mode and snooze** - hold alerts during planned work while checks carry on.
+- **Parallel checks** - one hanging site can't delay the others.
 - **Alerting** — HTML emails colour-coded by situation (DOWN/UP/EXPIRING/heartbeat/test); subject is `STATUS: Name` so it reads on a phone; recovery emails report how long something was down; optional daily heartbeat digest.
 - **Auto-restart** — Service/Process/VM items can restart themselves up to N attempts, optionally under a specific Windows account (fixes profile-tied apps like Plex when Watchdog runs as SYSTEM).
 - **Runs headless at boot** — a Scheduled Task as SYSTEM, no password, unaffected by account password changes.
@@ -47,6 +52,10 @@ See [`FEATURES.txt`](FEATURES.txt) for the complete feature list, including the 
 
 `Install-Watchdog.bat` is a single self-contained file — it carries `Watchdog.ps1`, `Run-Watchdog.bat`, and `Uninstall-Watchdog.bat` embedded as base64 and writes them out on install.
 
+### Web page
+
+Open `https://localhost:9843` on the server and sign in with a Windows administrator account. The certificate warning is expected (self-signed). To use it from other computers, tick **Allow other computers to open it** on the General tab. Anyone with full control can restart services and choose programs that run as SYSTEM, so treat that group like server administrators.
+
 ### Email note
 On Outlook / Microsoft 365 / Gmail, SMTP auth almost always needs an **app password** (once two-step verification is on), not your normal login password.
 
@@ -58,10 +67,11 @@ On Outlook / Microsoft 365 / Gmail, SMTP auth almost always needs an **app passw
 | `Install-Watchdog.bat` | Self-contained installer (generated; embeds the three files below) |
 | `Run-Watchdog.bat` | Double-click launcher, self-elevates, runs hidden-console |
 | `Uninstall-Watchdog.bat` | Full removal (task, shortcut, data) with typed confirmation |
+| `tools/` | Build script and template for the installer |
 | `FEATURES.txt` | Full feature list incl. hidden/under-the-hood functions |
 | `README.txt` | Original plain-text user guide (long-form) |
 
-> **Note:** `Install-Watchdog.bat` is a build artifact regenerated from the three source files. When you change `Watchdog.ps1`, rebuild the installer before committing so it carries the latest script.
+> **Note:** `Install-Watchdog.bat` is generated. After changing `Watchdog.ps1`, run `powershell -ExecutionPolicy Bypass -File .\tools\Build-Installer.ps1` before committing.
 
 ## Requirements
 

@@ -15,6 +15,9 @@ make the visible features reliable.
 - TCP Port              - checks a host:port accepts connections
 - HTTP(S) URL           - checks a URL returns the status code you expect
 - TLS Certificate       - checks a site's certificate expiry date
+- Ping                  - checks a device answers on the network
+- Disk Space            - warns when a drive is filling up, with
+                          separate warning and critical levels
 - VM Service (Hyper-V)  - checks a service INSIDE a Hyper-V guest VM,
                           over PowerShell Direct (no network needed)
 - VM Process (Hyper-V)  - same, for a process inside a guest VM
@@ -47,6 +50,8 @@ certificate check only needs to run once a day.
   e.g. Plex, when Watchdog runs as SYSTEM)
 - Consecutive failures required before the first alert email
 - Re-notify interval while still down (0 = notify once and stay quiet)
+- Website extras: text the page must contain, ignore certificate
+  errors, and a warning when a site, port or ping is slow
 - Recovery email toggle (email when it comes back online)
 - Browse buttons to pick services/processes/VMs from live lists
   instead of typing exact names
@@ -68,6 +73,9 @@ certificate check only needs to run once a day.
 - Recovery emails report how long the item was actually down for
 - Daily heartbeat email: one email/day with a colour-coded table of
   every item's status, uptime %, and last response time
+- Maintenance mode (whole server) and snooze (single item): checks
+  carry on, alerts and auto-restarts wait
+- Alert grouping: several failures close together become one email
 - Send Test Email button with live pass/fail feedback
 - SMTP settings: server, port, SSL, username/password, From/To,
   optional extra subject tag
@@ -91,6 +99,18 @@ certificate check only needs to run once a day.
 - System tray icon reflects overall health, with balloon notifications
 - Log tab: running activity/error log, also written to a file on disk
 - General, Email, and Monitored Items tabs for full configuration
+
+
+------------------------------------------------------------
+ 4b. WEB PAGE
+------------------------------------------------------------
+- Full control from a browser over HTTPS, on port 9843 by default:
+  dashboard, 30-day uptime bars, response times, outage history, log,
+  item editor with "Test this check", settings, export/import
+- Windows sign-in; full-control and view-only groups
+- Answers only on the server itself until you allow other computers
+- Works on a phone; light and dark
+- Every change is logged with the name of the person who made it
 
 
 ------------------------------------------------------------
@@ -145,7 +165,7 @@ smart defaults working quietly in the background.
   task or a manually-opened window) is ever allowed to actually poll
   items and send emails at a time. If you open the GUI while the
   Startup Task is already running, the window still opens for
-  viewing/editing, but shows "Config only" and sends nothing itself -
+  viewing/editing and shows live results, but sends nothing itself -
   this is what stops you getting duplicate alerts.
 
 - NON-BLOCKING EMAIL SENDING: the actual network transmission of
@@ -212,6 +232,21 @@ smart defaults working quietly in the background.
   once it passes 5MB, keeping the last 3 archives, so it can't grow
   unbounded on a machine that runs for months.
 
-- CONFIG FILE WATCHER: a background file-system watcher notices when
-  the config file changes on disk (e.g. saved from another window)
-  and reloads automatically, without needing a restart.
+- LIVE CONFIG RELOAD: changes saved from another window or the web
+  page are picked up within a couple of seconds.
+
+- SAVED STATE: uptime, open outages and the backup-drive countdown
+  survive a restart or reboot.
+
+- PARALLEL CHECKS: slow or hanging checks run side by side in the
+  background, so one dead website can't delay the rest or freeze
+  the window. A check that never finishes is stopped and reported.
+
+- SELF-HEALING: the startup task is checked every 5 minutes and started
+  again if it has stopped. An open window takes over in the meantime.
+
+- DAMAGED CONFIG RECOVERY: if the settings file can't be read, the
+  newest good backup is used and the damaged file is kept.
+
+- LOCKED-DOWN FOLDERS: only administrators can change the program or
+  open the settings folder.
